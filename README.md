@@ -2,6 +2,8 @@
 
 Speaks paid orders out loud on the shop counter: **"Alex Morgan paid 125 dollars."**
 
+![The Soundbox page in the Vendure Dashboard](https://raw.githubusercontent.com/presabkhadka/payment-soundbox/main/docs/image.png)
+
 - Triggers once per order, when it reaches `PaymentSettled`. Authorizations and partial payments never trigger it.
 - Speech is generated **locally** with [Kokoro 82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) via `kokoro-js`. There's no paid API and no API key.
 - Audio is **served and dropped**, never stored. Clips live in memory for `audioRetentionSeconds`.
@@ -22,6 +24,14 @@ With pnpm, allow the ONNX runtime build script (`pnpm-workspace.yaml`):
 ```yaml
 onlyBuiltDependencies: [onnxruntime-node]
 ```
+
+**Linux servers and Docker:** `onnxruntime-node` 1.21, pinned by `@huggingface/transformers`, tries to download optional CUDA (GPU) binaries during install on Linux x64. That download can fail and abort the install. The plugin runs on the CPU, and the CPU binaries ship inside the npm package, so skip the download:
+
+```bash
+ONNXRUNTIME_NODE_INSTALL_CUDA=skip pnpm install
+```
+
+In a Dockerfile, use `ENV ONNXRUNTIME_NODE_INSTALL_CUDA=skip` before the install step. With npm you can instead add `onnxruntime-node-install-cuda=skip` to `.npmrc`.
 
 ```ts
 // vendure-config.ts

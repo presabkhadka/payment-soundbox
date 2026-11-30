@@ -8,6 +8,10 @@ on:
 jobs:
   plugin:
     runs-on: ubuntu-latest
+    env:
+      # onnxruntime-node 1.21 (pinned by @huggingface/transformers) tries to download optional CUDA
+      # binaries on Linux x64 during install. The plugin runs on CPU, whose binaries ship in the package.
+      ONNXRUNTIME_NODE_INSTALL_CUDA: skip
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
