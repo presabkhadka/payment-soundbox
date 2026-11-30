@@ -1,0 +1,17 @@
+# pnpm v10 build-script allowlist
+onlyBuiltDependencies:
+    - '@swc/core'
+    - esbuild
+    - onnxruntime-node
+    - protobufjs
+    - sharp
+
+# pnpm v11+ build-script allowlist
+allowBuilds:
+    '@swc/core': true
+    esbuild: true
+    onnxruntime-node: true
+    protobufjs: true
+    sharp: true
+
+strictDepBuilds: false
