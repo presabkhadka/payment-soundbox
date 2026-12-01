@@ -84,6 +84,11 @@ export class AnnouncementService {
         try {
             const announcement = await repo.save(
                 new PaymentAnnouncement({
+                    // Written by the app, not left to the column's DB default (`now()`): on Postgres the column
+                    // has no time zone and TypeORM writes/reads it in the server's local time, so a DB-side
+                    // `now()` in another time zone (e.g. a UTC database behind a Kathmandu server) would make
+                    // every announcement look hours old, and it would never be dispatched, replayed or served.
+                    createdAt: new Date(),
                     idempotencyKey: key,
                     orderId: order.id,
                     orderCode: order.code,

@@ -8,12 +8,9 @@ import {
 } from '@vendure/core';
 import {
     createTestEnvironment,
-    registerInitializer,
     SimpleGraphQLClient,
-    SqljsInitializer,
     testConfig,
 } from '@vendure/testing';
-import { mkdirSync } from 'fs';
 import gql from 'graphql-tag';
 import path from 'path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -22,11 +19,10 @@ import { PaymentAnnouncement, PaymentAnnouncementPayload, PaymentAnnouncerPlugin
 import { OrderPaymentSettledListener } from '../src/events/order-payment-settled.listener';
 import { AnnouncementAudioService } from '../src/services/announcement-audio.service';
 
+import { testDbConnectionOptions } from './test-db';
 import { authorizeThenSettleHandler, FakeTtsStrategy, initialData, readSse } from './test-helpers';
 
-const dataDir = path.join(__dirname, '__data__');
-mkdirSync(dataDir, { recursive: true });
-registerInitializer('sqljs', new SqljsInitializer(dataDir));
+const dbOptions = testDbConnectionOptions();
 
 const ADD_ITEM = gql`
     mutation ($productVariantId: ID!, $quantity: Int!) {
@@ -143,6 +139,7 @@ const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 describe('PaymentAnnouncerPlugin', () => {
     const tts = new FakeTtsStrategy();
     const config = mergeConfig(testConfig, {
+        ...dbOptions,
         paymentOptions: { paymentMethodHandlers: [authorizeThenSettleHandler] },
         plugins: [PaymentAnnouncerPlugin.init({ ttsStrategy: tts, pollIntervalMs: 250 })],
     });

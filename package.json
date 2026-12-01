@@ -1,6 +1,6 @@
 {
   "name": "@presabkhadka/vendure-plugin-payment-announcer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Vendure plugin: speak paid orders out loud on a connected POS or Dashboard browser, using local Kokoro TTS.",
   "license": "MIT",
   "author": "Presab Khadka",
@@ -78,6 +78,7 @@
     "@vendure/core": "3.8.2",
     "@vendure/testing": "3.8.2",
     "graphql-tag": "^2.12.7",
+    "pg": "^8.23.1",
     "rimraf": "^6.1.4",
     "sql.js": "1.14.2",
     "typeorm": "^0.3.31",

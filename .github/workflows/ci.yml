@@ -26,3 +26,39 @@ jobs:
       - run: pnpm build
       # Unit + e2e with a fake TTS. The real-model smoke test is opt-in (RUN_KOKORO_SMOKE=1) and never runs in CI.
       - run: pnpm test
+
+  # Same e2e suite against a real (UTC) Postgres with the server in another time zone. sql.js cannot show
+  # time-zone bugs: TypeORM writes UTC there, but local time to Postgres `timestamp` columns.
+  e2e-postgres:
+    runs-on: ubuntu-latest
+    env:
+      ONNXRUNTIME_NODE_INSTALL_CUDA: skip
+      E2E_DB: postgres
+      E2E_PG_HOST: localhost
+      E2E_PG_PORT: 5432
+      E2E_PG_USER: postgres
+      E2E_PG_PASSWORD: postgres
+      TZ: Asia/Kathmandu
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run e2e

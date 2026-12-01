@@ -15,15 +15,25 @@ Requires Vendure ≥ 3.7 (tested on 3.7.4 and 3.8.2) and Node ≥ 20.
 
 ## Install
 
+### 1. Add the package
+
 ```bash
 pnpm add @presabkhadka/vendure-plugin-payment-announcer
 ```
 
-With pnpm, allow the ONNX runtime build script (`pnpm-workspace.yaml`):
+With pnpm, allow `onnxruntime-node` to run its install script. In `pnpm-workspace.yaml`, **add it to the lists you already have**. Don't paste a `[...]` list inside an existing one:
 
 ```yaml
-onlyBuiltDependencies: [onnxruntime-node]
+# pnpm 11 and later
+allowBuilds:
+    onnxruntime-node: true
+
+# pnpm 10
+onlyBuiltDependencies:
+    - onnxruntime-node
 ```
+
+If pnpm already wrote `onnxruntime-node: set this to true or false` under `allowBuilds`, replace that placeholder with `true`.
 
 **Linux servers and Docker:** `onnxruntime-node` 1.21, pinned by `@huggingface/transformers`, tries to download optional CUDA (GPU) binaries during install on Linux x64. That download can fail and abort the install. The plugin runs on the CPU, and the CPU binaries ship inside the npm package, so skip the download:
 
@@ -32,6 +42,8 @@ ONNXRUNTIME_NODE_INSTALL_CUDA=skip pnpm install
 ```
 
 In a Dockerfile, use `ENV ONNXRUNTIME_NODE_INSTALL_CUDA=skip` before the install step. With npm you can instead add `onnxruntime-node-install-cuda=skip` to `.npmrc`.
+
+### 2. Register the plugin
 
 ```ts
 // vendure-config.ts
@@ -46,11 +58,33 @@ plugins: [
 ],
 ```
 
-The plugin adds a `PaymentAnnouncement` table. Generate and run a migration:
+### 3. Create the table
+
+The plugin adds a `payment_announcement` table. With `synchronize: false`, which is the default for real databases, generate a migration, check it creates only that table, and run it:
 
 ```bash
-npx vendure migrate   # choose "Generate a new migration", then "Run pending migrations"
+pnpm exec vendure migrate -g payment-announcer   # writes src/migrations/<timestamp>-payment-announcer.ts
+pnpm exec vendure migrate --run                  # or let runMigrations() apply it on the next start
 ```
+
+Until the table exists, the server logs `relation "payment_announcement" does not exist` and nothing is announced.
+
+### 4. Show the Soundbox page in the Dashboard
+
+The Dashboard's Vite plugin has to find this package's Dashboard extension in `node_modules`. With **pnpm**, point its scanner at your project's `node_modules` in `vite.config.mts`:
+
+```ts
+vendureDashboardPlugin({
+    vendureConfigPath: pathToFileURL('./src/vendure-config.ts'),
+    // pnpm keeps packages under node_modules/.pnpm; without this the Soundbox page is missing.
+    pluginPackageScanner: { nodeModulesRoot: resolve(__dirname, 'node_modules') },
+    // ...
+}),
+```
+
+Then rebuild the Dashboard, e.g. `pnpm build:dashboard` or restart `vendure dev`. **Sales → Soundbox** appears for users with the permission below.
+
+### 5. Grant the permission
 
 Grant the new **`ReceivePaymentAnnouncements`** permission to the roles that should hear announcements, for example a "Counter" role on one channel. SuperAdmins have it automatically.
 
@@ -169,6 +203,7 @@ All endpoints require `ReceivePaymentAnnouncements` on the channel given by the 
 ```bash
 pnpm test                       # unit + e2e (fake TTS, sql.js)
 RUN_KOKORO_SMOKE=1 pnpm test    # also runs the real Kokoro model
+E2E_DB=postgres TZ=Asia/Kathmandu E2E_PG_PASSWORD=… pnpm exec vitest run e2e   # e2e on a real (UTC) Postgres
 pnpm spike                      # benchmark Kokoro dtypes
 pnpm build
 ```
